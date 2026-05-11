@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+requests
+hazelcast-python-client
+python-consul

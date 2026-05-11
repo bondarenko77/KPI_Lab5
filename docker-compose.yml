@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  consul:
+    image: hashicorp/consul:1.15
+    ports:
+      - "8500:8500"
+    command: agent -server -ui -node=server-1 -bootstrap-expect=1 -client=0.0.0.0
+
+  hazelcast-node:
+    image: hazelcast/hazelcast:5.5
+    ports:
+      - "5701:5701"
+
+  logging-service:
+    build: .
+    command: python logging_service.py
+    environment:
+      - CONSUL_HOST=consul
+    deploy:
+      replicas: 3
+    depends_on:
+      - consul
+
+  counter-service:
+    build: .
+    command: python counter_service.py
+    environment:
+      - CONSUL_HOST=consul
+    volumes:
+      - counter_data:/data
+    depends_on:
+      - consul
+      - hazelcast-node
+
+  facade-service:
+    build: .
+    command: python facade_service.py
+    environment:
+      - CONSUL_HOST=consul
+    ports:
+      - "8088:8080"
+    depends_on:
+      - consul
+      - hazelcast-node
+
+volumes:
+  counter_data:
